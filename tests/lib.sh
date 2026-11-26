@@ -10,6 +10,15 @@ KEEL_PLUGIN_ROOT="$KEEL_REPO_ROOT/plugin"
 KEEL_TEST_PASSES=0
 KEEL_TEST_FAILS=0
 
+# Run hermetically inside a keel-guarded session too. Its env (shims first on PATH, A0 git config,
+# KEEL_ROOT) would guard the fixtures' own git calls (a fixture's `git config …pushurl` is denied),
+# hide the real gh behind the shim, and point the scripts at another keel copy.
+if [ -n "${KEEL_SHIMS:-}" ]; then
+  PATH=$(printf '%s' "$PATH" | LC_ALL=C awk -v RS=: -v ORS=: -v s="$KEEL_SHIMS" '$0 != s' | sed 's/:$//')
+  export PATH
+fi
+unset KEEL_SHIMS KEEL_ROOT KEEL_REAL_GIT KEEL_REAL_GH KEEL_SHIM_DEPTH GIT_CONFIG_COUNT
+
 _t_pass() { KEEL_TEST_PASSES=$((KEEL_TEST_PASSES + 1)); }
 _t_fail() { KEEL_TEST_FAILS=$((KEEL_TEST_FAILS + 1)); printf 'FAIL: %s\n' "$*" >&2; }
 

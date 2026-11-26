@@ -73,7 +73,9 @@ row_plan() { has_line '^## Design Decision' "$plan" && has_line '^\*\*Chosen\*\*
 row_plan_review() {
   [ "$(spec_path)" = "light" ] && { row_plan; return; }
   [ -f "$plan" ] || return 1
-  awk '/^## Plan Review/{ r = 1; next } r && /^## /{ r = 0 } r && /^\*\*Verdict\*\*:/{ v = $0 } END { exit !(v ~ /^\*\*Verdict\*\*: GO( |$)/) }' "$plan"
+  # the reviewer's verbatim output sits inside <details> (keel-plan-round); its "## " headings
+  # don't end the section
+  LC_ALL=C awk '/^## Plan Review/{ r = 1; next } r && /^<details>/{ d = 1 } r && /^<\/details>/{ d = 0 } r && !d && /^## /{ r = 0 } r && !d && /^\*\*Verdict\*\*:/{ v = $0 } END { exit !(v ~ /^\*\*Verdict\*\*: GO( |$)/) }' "$plan"
 }
 row_tasks() { grep -qE '^- \[[ xX]\] T[0-9]{3}' "$tasks" 2>/dev/null; }
 row_analyze() { head_file "$tasks" | grep -q '^\*\*Analyzed\*\*:'; }

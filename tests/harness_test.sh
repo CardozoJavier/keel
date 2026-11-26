@@ -44,4 +44,10 @@ assert_eq 0 "$rc" "run.sh passes when all fast suites pass (slow excluded)"
 out=$(KEEL_TESTS_DIR="$td" /bin/bash "$KEEL_TESTS_ROOT/run.sh" --slow 2>&1); rc=$?
 assert_eq 1 "$rc" "run.sh --slow includes tests/slow"
 
+# lib.sh drops an inherited keel session env (shims first on PATH, A0 git config, KEEL_ROOT), so the
+# suites behave the same when run from inside a keel-guarded Claude Code session
+out=$(env KEEL_SHIMS=/k/shims PATH="/k/shims:$PATH" GIT_CONFIG_COUNT=5 KEEL_ROOT=/elsewhere /bin/bash -c '. "$1"; printf "%s|%s|%s" "$PATH" "${GIT_CONFIG_COUNT:-unset}" "${KEEL_ROOT:-unset}"' _ "$KEEL_TEST_LIB")
+assert_not_contains "$out" "/k/shims" "the session's shims are dropped from PATH"
+assert_contains "$out" "/usr/bin" "the rest of PATH is kept"
+assert_contains "$out" "|unset|unset" "GIT_CONFIG_COUNT and an inherited KEEL_ROOT are unset"
 t_summary
