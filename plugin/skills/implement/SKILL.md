@@ -92,8 +92,13 @@ task `Tnnn`:
 On any halt:
 1. Run `keel-ledger append <feature> implement halted <HEAD sha> Tnnn <short reason>`.
 2. Report what halted, the evidence (log, verdict or report path), and how to continue:
-   - fix the problem and run `/keel:run`, and the unit restarts;
-   - or commit the work with the task ID and `[X]`, then resume.
+   - **If the unit left changes in the tree** (`git status --porcelain`), list those paths. keel
+     never touches a halted unit's changes, because they may come to include the developer's own
+     fix, so resuming needs a clean tree first. Tell the developer to either:
+     - fix the problem, discard the unit's changes (`git restore -- <paths>`, and delete the new
+       files), then run `/keel:run`, and the unit restarts;
+     - or commit the work with the task ID and `[X]`, then resume.
+   - **With a clean tree**: fix the problem and run `/keel:run`, and the unit restarts.
 3. Ask no question. Never commit a unit that failed its evidence check, review or verify.
 
 ## 3. Never publish
