@@ -87,7 +87,7 @@ keel_empty_tree() {
 # filled with top-anchored pathspecs so the persistent cwd doesn't matter. The index file must
 # not pre-exist: a 0-byte file makes `git add` fail with rc 128.
 keel_worktree_tree() {
-  local ref=$1 dir=$2 idx tree rc
+  local ref=$1 dir=$2 idx tree rc ex top
   mkdir -p "$dir"
   idx="$dir/idx.$$"
   rm -f "$idx"
@@ -96,7 +96,11 @@ keel_worktree_tree() {
   else
     GIT_INDEX_FILE="$idx" git read-tree "$ref" || { rm -f "$idx"; return 1; }
   fi
-  GIT_INDEX_FILE="$idx" git add -A -- ':/' ':(top,exclude).specify/feature.json' >/dev/null 2>&1
+  # git rejects any pathspec that names an ignored file, even an exclude; when the host ignores
+  # feature.json (and it's untracked), `add -A` leaves it out anyway
+  ex=':(top,exclude).specify/feature.json'
+  top=$(git rev-parse --show-toplevel 2>/dev/null) && git -C "$top" check-ignore -q .specify/feature.json 2>/dev/null && ex=
+  GIT_INDEX_FILE="$idx" git add -A -- ':/' ${ex:+"$ex"} >/dev/null 2>&1
   rc=$?
   if [ "$rc" -eq 0 ]; then
     tree=$(GIT_INDEX_FILE="$idx" git write-tree)
