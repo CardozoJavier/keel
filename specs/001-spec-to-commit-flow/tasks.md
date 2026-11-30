@@ -580,7 +580,7 @@ errors (SC-008).
   - Done 2026-11-25. Feature `001-price-discount` reached `STEP=done` in 6 min, with 2 gates and 0 permission denials. Spec Kit used 0 times, 0 reachable. Mutation 13/13. Finish verify `RESULT=pass`. Build files unchanged.
     - SC-001 to SC-008 and SC-010 to SC-014 are met; RESULTS.md has a table of the evidence for each. SC-005, SC-008, SC-010, SC-011 and SC-013 rely on their suites, scenarios and trials, not on this run.
     - SC-009 is pending the maintainer's judgment after three real features.
-    - Interactive-only items stay open: user `!` commands and the session env, and the env after `/clear`, compaction and fork.
+    - Interactive-only items were verified 2026-11-30 in PayConductor. A user `!` command gets the session env, and the env survives `/clear`, compaction and a fork (quickstart verified-facts table).
     - 2026-11-26: both trial follow-ups are fixed and confirmed by a rerun. Reviewers and the implementer store their own output with `keel-put`, and `keel-plan-round` records plan-review rounds. The docs commit is staged by `keel-branch stage-docs`, so `.specify/feature.json` is never committed.
 - [X] T081 Write `specs/001-spec-to-commit-flow/test-quality.md` for keel itself (Principle V).
   - Include the mutation self-check results, with triaged survivors and their reasons.
