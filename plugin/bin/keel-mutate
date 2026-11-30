@@ -218,8 +218,11 @@ for mod in $modules; do
   [ "$rc" -eq 0 ] && [ -f "$md/pit/mutations.xml" ] || tool_fail "PIT failed (exit $rc) or wrote no mutations.xml in $mod (check 1)"
   grep -q 'pitest junit 5 plugin is not installed' "$md/pit.log" && tool_fail "the PIT JUnit 5 plugin is not active in $mod (check 2)"
   keel_pit_rows "$md/pit/mutations.xml" > "$md/rows.tsv" || tool_fail "malformed mutations.xml in $mod"
+  # silent = no test ran in PIT's coverage phase (R5: the silent run has no "Largest test (" line).
+  # "Ran 0 tests" alone isn't it: the mutation phase also runs 0 tests when the tests that did run
+  # cover none of the class, which is a real coverage result
   silent=0
-  if grep -q 'Ran 0 tests' "$md/pit.log" || ! grep -q 'Largest test (' "$md/pit.log"; then silent=1; fi
+  grep -q 'Largest test (' "$md/pit.log" || silent=1
   for cls in $(awk -F'\t' -v m="$mod" '$3 == m && $4 != "" { print $1 }' "$out/selection.tsv"); do
     cov=$(awk -F'\t' -v c="$cls" '$1 == c || index($1, c "$") == 1 { n++; if ($10 != "") k++ } END { printf "%d %d", n, k }' "$md/rows.tsv")
     if [ "${cov% *}" -gt 0 ] && [ "${cov#* }" -eq 0 ] && [ "$silent" = 1 ]; then

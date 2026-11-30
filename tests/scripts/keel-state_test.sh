@@ -65,6 +65,12 @@ printf '# Tasks\n- [ ] T001 [US1] a in src/main/java/A.java\n- [ ] T002 [US1] b 
 assert_eq plan-review "$(step)" "gate prerequisite: tasks.md without plan-review GO still goes to plan-review"
 printf '### Round 2 (2026-11-26)\n**Verdict**: GO (developer decision)\n' >> "$r/specs/$f/plan.md"
 assert_eq analyze "$(step)" "GO (developer decision) and tasks.md: analyze"
+# rounds as keel-plan-round renders them: the reviewer's own "## " headings sit inside <details>
+# and don't end the Plan Review section, so round 2's GO is read; a verdict after the section isn't
+cp "$r/specs/$f/plan.md" "$r/plan.saved"
+printf '# Plan\n**Plan status**: complete\n## Design Decision\n**Chosen**: pragmatic (Gate 2, 2026-11-26)\n\n## Plan Review\n\n### Round 1 (2026-11-26)\n\n**Verdict**: NO_GO\n\n<details>\n<summary>Reviewer output (verbatim)</summary>\n\n## 1. Critical flaws\n- x\n\n## 4. Verdict\nNO_GO: x\n\n</details>\n\n**Dispositions**:\n- x: resolved\n\n### Round 2 (2026-11-27)\n\n**Verdict**: GO\n\n<details>\n<summary>Reviewer output (verbatim)</summary>\n\n## 1. Critical flaws\nNone.\n\n## 4. Verdict\nGO\n\n</details>\n\n**Dispositions**:\n- none\n\n## Complexity Tracking\n\n**Verdict**: NO_GO\n' > "$r/specs/$f/plan.md"
+assert_eq analyze "$(step)" "GO in round 2 after a NO_GO round whose reviewer output has ## headings: analyze"
+mv "$r/plan.saved" "$r/specs/$f/plan.md"
 
 # --- analyze (docs commit) -------------------------------------------------------------------------
 { printf '# Tasks\n**Analyzed**: 2026-11-26 (baseline 0 failing; build maven; tests present; setup none)\n'; tail -n +2 "$r/specs/$f/tasks.md"; } > "$r/tasks.tmp" && mv "$r/tasks.tmp" "$r/specs/$f/tasks.md"

@@ -92,8 +92,9 @@ task `Tnnn`:
 On any halt:
 1. Run `keel-ledger append <feature> implement halted <HEAD sha> Tnnn <short reason>`.
 2. Report what halted, the evidence (log, verdict or report path), and how to continue:
-   - fix the problem and run `/keel:run`, and the unit restarts;
-   - or commit the work with the task ID and `[X]`, then resume.
+   - fix the problem and run `/keel:run`. The unit restarts from its BASE. If it left changes in
+     the tree, `recover` saves them first, hand fixes included, to `<scratch>/partial/Tnnn.patch`;
+   - or, to keep the work, commit it with the task ID and `[X]`, then resume.
 3. Ask no question. Never commit a unit that failed its evidence check, review or verify.
 
 ## 3. Never publish

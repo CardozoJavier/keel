@@ -268,10 +268,17 @@ boundary, §3).
   nothing. `keel-branch ensure`, which runs next, halts on anything outside the ensure-scope
   exemptions. This keeps an uncommitted spec or plan before the docs commit resumable.
 
-**After a halt**: halts append `halted` to the unit, and `recover` never acts on a halted unit.
-Changes the developer made after a halt are theirs. To continue, the developer either:
-- commits them (with the unit ID; for a task, also `[X]` in `tasks.md`) and resumes;
-- or discards them and resumes, and the unit restarts.
+**After a halt**: halts append `halted` to the unit, and `recover` treats a halted unit like an
+interrupted one, using BASE and the step from its `started` row. A halt row with no started unit
+is left alone. To continue, the developer either:
+- resumes: the unit's changes, hand fixes included, are saved to `partial/<unit>.patch` and
+  restored to BASE, and the unit restarts. Changes outside the unit still halt with
+  `HALT=unattributed-changes`;
+- or commits the work (with the unit ID; for a task, also `[X]` in `tasks.md`) and resumes, and
+  the unit is closed as `ok`.
+
+Amended 2026-11-30. `recover` used to skip halted units, so a halted unit that left changes always
+stopped at `keel-branch ensure` (`MISSING=clean-tree`): PayConductor 001, T001.
 
 **Attribution**: recovery happens only if **every** changed or untracked path relative to HEAD
 (outside the exemption list) is one of these:

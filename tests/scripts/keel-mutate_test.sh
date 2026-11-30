@@ -128,6 +128,12 @@ nocov=$(t_tmp)/nocov.xml; sed -E 's#<coveringTests>[^<]*</coveringTests>#<coveri
 FAKE_XML="$nocov" FAKE_PIT_LOG="PIT >> INFO : Ran 0 tests" run "$r" --out "$o.f3" --base "$base"
 assert_eq 12 "$rc" "check 3: tests selected but nothing covered and no test ran (R5's silent false negative)"
 assert_contains "$out" "silent" "says why"
+# tests ran in PIT's coverage phase (a "Largest test" line) but none reaches the class: a real
+# coverage result, not a tool failure. "Ran 0 tests" then only means no mutant was covered
+# (PayConductor 001's finish re-mutation of two infrastructure classes)
+FAKE_XML="$nocov" FAKE_PIT_LOG="$(printf 'PIT >> INFO : Largest test (x) covered 0 blocks\n>> Ran 0 tests (0 tests per mutation)')" run "$r" --out "$o.f3b" --base "$base"
+assert_eq 0 "$rc" "tests ran but cover nothing in the class: not a tool failure (out: $out)"
+assert_eq yes "$(tail -n +2 "$o.f3b/mutants.tsv" 2>/dev/null | awk -F'\t' '$6 == "NO_COVERAGE"' | grep -q . && echo yes)" "its mutants come through as NO_COVERAGE rows"
 runerr=$(t_tmp)/runerr.xml; sed -E "s/status='(SURVIVED|NO_COVERAGE)'/status='RUN_ERROR'/" "$FX/pit/weak-mutations.xml" > "$runerr"
 FAKE_XML="$runerr" run "$r" --out "$o.f4" --base "$base"
 assert_eq 12 "$rc" "check 4: RUN_ERROR above 10% of viable mutants"

@@ -290,3 +290,76 @@ The rerun checks the two follow-ups from the 2026-11-25 run:
 
 The `us2_implement_red_green` scenario confirms the verbatim fix. Against the previous plugin it
 failed (`main reports/T001.md; main reviews/T001-r1.md`); with the fix it passes 13/13.
+
+## SC-009, real feature 1 of 3: PayConductor `001-dlq-safe-logging`, 2026-11-27
+
+This is a hand-written record of an interactive `/keel:run` by the maintainer, not script output.
+
+- **Feature**: the DLQ consumer must never log raw payloads. It logs topic, partition, offset, key,
+  payload size and a keyed digest instead. Phase 1 (Kafka), `kafka-pipeline`.
+- **Setup**: keel was installed with `--scope local` and the quickstart settings, including
+  `JAVA_HOME` set to JDK 21. superpowers, feature-dev and `speckit-*` were not reachable.
+- **Path and gates**: full path.
+  - Gate 1: the spec was approved.
+  - Gate 2: design C, plus the message-text fields.
+  - Plan review: NO_GO with three blockers, then GO in round 2.
+- **Commits** (`main..001-dlq-safe-logging`, no co-author trailers, tree clean, nothing published):
+
+```text
+cf32dfc feat(kafka-pipeline): implement 001 DLQ payload-safe logging
+37ed7cc test(kafka-pipeline): FIN-1 001 triage the re-mutation gaps from the plain DLQ listener
+c146c25 docs(kafka-pipeline): REV-2 align Javadoc and design records with the plain DLQ listener
+d7ba0f7 fix(kafka-pipeline): REV-1 close the TRACE argument dump of DLQ records
+5a268ed test(kafka-pipeline): test-quality report for DLQ payload-safe logging
+04ab095 test(kafka-pipeline): MUT-1 triage the round-1 mutation gaps
+b70f2bc docs(kafka-pipeline): T007 document the required DLQ digest key
+f7caee1 feat(kafka-pipeline): T006 refuse to start without a valid DLQ digest key
+e860b1c docs(kafka-pipeline): T005 runbook for verifying a DLQ digest
+ee09f7b feat(kafka-pipeline): T004 stop logging raw DLQ payloads
+3d5d26c feat(kafka-pipeline): T003 add DlqLogEvent with neutralised key and dlq_* fields
+c7c0b1f feat(kafka-pipeline): T002 add PayloadDigester for keyed DLQ payload digests
+4492600 build(kafka-pipeline): T001 bind failsafe against target/classes
+0e07b46 docs(kafka-pipeline): spec, plan and tasks for DLQ payload-safe logging
+```
+
+- **Test quality**: resolved. 32 mutants, 28 killed and 4 triaged. Finish re-mutated the two
+  infrastructure classes REV-1 changed: 15 mutants, all `NO_COVERAGE`, triaged in FIN-1, because
+  only integration tests reach them.
+- **Review**:
+  - REV-1 fixed a real leak: spring-messaging logged `ConsumerRecord(...)` at TRACE.
+  - REV-2 aligned the docs and design records.
+  - Four Minor items were left open.
+- **Last verify**: `RESULT=pass FAILING=0 NEW=0`; 43 unit tests and 6 ITs.
+- **Build files**: `kafka-pipeline/pom.xml` +9 lines (the failsafe binding). T001 names that
+  file, so this is a planned change, not a stray one.
+- **Prompts outside the gates and clarification questions (SC-001)**: not observed. The
+  maintainer didn't record them.
+- **Interactive environment checks**: same output in all four contexts.
+
+| Context | Output |
+|---|---|
+| User `!` command | `KEEL_ROOT=…/keel/plugin GIT_CONFIG_COUNT=5`, `git` → `…/plugin/shims/git` |
+| After `/clear` | same |
+| After `/compact` | same |
+| `claude --continue --fork-session` | same |
+
+### keel bugs this run found (no trial had reached them)
+
+The run halted four times. Each was a keel bug, fixed test-first on
+`fix/keel-state-plan-review-details`:
+
+| Halt | Cause | Fix |
+|---|---|---|
+| plan-review, after round 2's GO | `keel-state` ended `## Plan Review` at the reviewer's own `## 1. Critical flaws` heading, inside `<details>`, so it never read round 2. Every trial had GO in round 1. | `a0399a1`: skip `<details>` blocks, as `keel-plan-round` does. Also made `tests/lib.sh` drop an inherited keel session env: run from inside a keel session, selfcheck gave 5 false failures and gh_test skipped 32 checks. |
+| T001, `keel-evidence run` | PayConductor gitignores `.specify/feature.json`, and git rejects any pathspec, even an exclude, that names an ignored file. So the snapshot's `git add` failed. Trial repos never ignore it. | `6bc7845`: pass the exclude only when the file isn't ignored. |
+| resume after the T001 halt | `recover` acted only on a `started` last row. Implement's halt step always appends `halted`, so the leftover change stopped the resume at `MISSING=clean-tree`. | `5704b4b` (halt wording), superseded by `159fb3f`: recover a halted unit like an interrupted one. The patch is saved first, and a halt row with no started unit is left alone. |
+| finish, re-mutation | Check 3 read `Ran 0 tests` as R5's silent false negative. The tests had run (`Largest test … covered 0 blocks`) but don't reach the two infrastructure classes. | `fbba53e`: only a missing `Largest test (` line counts as silent. |
+
+### Follow-ups outside keel (PayConductor, the maintainer's call)
+
+- `docker-compose.yml` pins `jaegertracing/all-in-one:1.62`, which doesn't exist; `1.62.0` does.
+- Testcontainers 1.20.4 defaults to a Docker API that Docker Engine 29 rejects. A test-only
+  `docker-java.properties` pins 1.44; bumping `testcontainers.version` is the real fix.
+- `projection-service`'s `PaymentEventConsumer` logs raw event JSON at DEBUG.
+
+SC-009 stays pending: 1 of 3 real features done.

@@ -122,8 +122,11 @@ keel-mutate --out <dir> (--base <ref|empty-tree> | --module <path>) [--classes <
 1. Maven exits non-zero, or `mutations.xml` is missing.
 2. The log contains `pitest junit 5 plugin is not installed`.
 3. Tests were selected for a class, yet in `mutations.xml` every mutant of that class has an empty
-   `<coveringTests>`, *and* the log shows `Ran 0 tests` or lacks a `Largest test (` line. This is
-   R5's silent false negative, detected from the data rather than the log alone.
+   `<coveringTests>`, *and* the log lacks a `Largest test (` line, so no test ran in PIT's coverage
+   phase. This is R5's silent false negative, detected from the data rather than the log alone.
+   `Ran 0 tests` alone isn't the signal: the mutation phase also runs 0 tests when the tests that
+   did run cover none of the class. That is a real result, and its mutants come through as
+   `NO_COVERAGE` rows (amended 2026-11-27 after PayConductor 001's finish re-mutation).
 4. `RUN_ERROR` affects more than 10% of mutants. `NON_VIABLE` mutants are excluded and counted.
 5. The budget is exceeded.
 

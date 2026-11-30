@@ -62,6 +62,17 @@ done
 assert_eq "" "$(ls "$r/.git/keel/001-x" | grep '^idx' || true)" "temp index files are cleaned up"
 assert_eq "M	a.txt" "$(git -C "$r" status --porcelain=v1 a.txt | sed 's/^ M /M	/')" "real index untouched"
 
+# a host that git-ignores .specify/feature.json (PayConductor): git rejects any pathspec, even an
+# exclude, that names an ignored file, so the snapshot must not name it then
+ig=$(mk_repo); printf '.specify/feature.json\n' > "$ig/.gitignore"; echo a > "$ig/a.txt"
+git -C "$ig" add -A; git -C "$ig" commit -q -m init
+mkdir -p "$ig/.specify"; echo '{}' > "$ig/.specify/feature.json"; echo changed > "$ig/a.txt"
+t=$(in_subdir "$ig" /bin/bash -c ". '$LIB'; keel_worktree_tree HEAD '$ig/.git/keel/001-z'"); rc=$?
+assert_eq 0 "$rc" "the snapshot works when the host ignores feature.json"
+st=$(git -C "$ig" diff-tree -r --name-status HEAD "$t" 2>/dev/null)
+assert_contains "$st" "a.txt" "the change is in the tree"
+assert_not_contains "$st" "feature.json" "feature.json stays out"
+
 # unborn repository: seed from the empty tree
 u=$(mk_repo); echo x > "$u/x.txt"
 t=$(in_subdir "$u" /bin/bash -c ". '$LIB'; keel_worktree_tree EMPTY '$u/.git/keel/001-y'")

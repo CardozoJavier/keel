@@ -154,8 +154,9 @@ tests/run.sh --eval           # claude plugin eval smoke case (plugin loading on
 | SessionStart `CLAUDE_ENV_FILE` PATH prepend | works; the shim intercepted zsh `gp` and `eval` (verified 2026-11-25) |
 | `CLAUDE_PLUGIN_ROOT` in the Bash env | absent (verified 2026-11-25); keel exports `KEEL_ROOT` |
 | Session env in subagents and skill-injected commands | yes, both (verified 2026-11-25, research R7.2) |
-| User `!` commands get the session env | **open**: interactive only, so it can't be observed through `claude -p` (T058 and T080 ran non-interactively). Layer B never sees `!` commands. Until it's verified, treat a developer's own `!` push as unguarded; that is the developer acting, not the agent. |
-| Env after `/clear`, compaction and fork | **open**: interactive only (verification item 8). Resume (`--continue`) keeps it (R7.2). |
+| User `!` commands get the session env | **yes**. An interactive `!` command in PayConductor printed `KEEL_ROOT=…/keel/plugin GIT_CONFIG_COUNT=5`, with `git` → `…/plugin/shims/git` (verified 2026-11-30). Layer B never sees `!` commands, but A0 and the shims cover them. |
+| Env after `/clear`, compaction and fork | **kept** after `/clear`, after `/compact` and in `claude --continue --fork-session`: the same three values each time (verified 2026-11-30, PayConductor). Resume (`--continue`) keeps it too (R7.2). |
+| Plugin root of a directory marketplace | **the source directory, not the cache**. In PayConductor, `KEEL_ROOT` was `~/dev/projects/keel/plugin`, and `~/.claude/plugins/cache/keel/…` held a stale copy. Whatever keel branch is checked out is what runs (verified 2026-11-27). |
 | `skills:` preload in plugin agents | works: the agent knew the skill's content without reading files (verified 2026-11-25, research R7.4) |
 | Allow rules inside plugin subagents | yes; `Bash(keel-put:*)` also matches a here-document whose body has `;`, `&&` and `$(` (verified 2026-11-25, R7.4) |
 | Skill `allowed-tools` inside plugin subagents | only when the subagent invokes the skill with the Skill tool; a `skills:` preload grants nothing (R7.4). Subagent permissions come from the allow list above. |
