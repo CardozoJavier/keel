@@ -7,13 +7,17 @@
 keel_recover() {
   local feature=$1 ledger unit row base status cur dirty paths
   ledger="$(keel_root)/bin/keel-ledger"
-  # the open unit: the unit of the last unit row, if that row is "started"
+  # the open unit: the unit of the last unit row, if that row is "started" or "halted". A halted
+  # unit (implement's halt step appends "halted" after "started") is recovered the same way, so
+  # resuming restarts it. BASE and step come from the unit's started row; a halt row with no
+  # started unit (an ad-hoc label) is left alone.
   row=$("$ledger" rows "$feature" 2>/dev/null | awk -F'\t' '$3 ~ /^(started|ok|halted|abandoned)$/ && $5 != "" { last = $0 } END { print last }')
   status=$(printf '%s' "$row" | awk -F'\t' '{ print $3 }')
-  if [ -z "$row" ] || [ "$status" != "started" ]; then keel_emit RECOVERED none; return 0; fi
+  case "$status" in started | halted) ;; *) keel_emit RECOVERED none; return 0 ;; esac
   unit=$(printf '%s' "$row" | awk -F'\t' '{ split($5, d, " "); print d[1] }')
-  base=$(printf '%s' "$row" | awk -F'\t' '{ print $4 }')
-  step=$(printf '%s' "$row" | awk -F'\t' '{ print $2 }')
+  base=$(keel_unit_base "$feature" "$unit")
+  [ -n "$base" ] || { keel_emit RECOVERED none; return 0; }
+  step=$(keel_unit_started "$feature" "$unit" | awk -F'\t' '{ print $2 }')
 
   cur=$(git symbolic-ref -q --short HEAD 2>/dev/null)
   [ "$cur" = "$feature" ] || { keel_emit RECOVERED deferred; return 0; }

@@ -220,7 +220,7 @@ case passes.
     - deferred recovery;
     - recovery by attribution: named paths, evidence trees and the unit's own `[X]` line;
     - recovery that removes paths staged by an interrupted `git add` from the index;
-    - a halted unit, which is never touched;
+    - a halted unit, recovered like an interrupted one (amended 2026-11-30; it used to be never touched);
     - an unattributed change, which halts;
     - no ledger with a dirty tree, which halts.
   - A recovered unit restarts under the same ID, and new units are numbered from commits plus the ledger.

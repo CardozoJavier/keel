@@ -77,11 +77,33 @@ echo 'class Extra {}' > "$r/src/main/java/Extra.java"
 (cd "$r" && /bin/sh -c ". '$ENVSH'; '$E' run $f T001 red -- false" >/dev/null 2>&1)
 assert_eq T001 "$(kv "$(rec)" RECOVERED)" "a path in an evidence tree is attributable"
 
-# halted units are never touched; off-branch defers; dirty past BASE halts
-setup; start T001 src/main/java/A.java; (cd "$r" && "$L" append $f implement halted "$base" T001 "debug stop")
+# a halted unit is recovered like an interrupted one, so resuming restarts it (PayConductor 001,
+# T001: the implement halt row follows the started row). BASE comes from the started row.
+halt() { (cd "$r" && "$L" append $f "${2:-implement}" halted "$base" "$1" "debug stop"); }
+rows() { (cd "$r" && "$L" rows $f | grep -c .); }
+setup; start T001 src/main/java/A.java; halt T001
 echo 'class A { int dev; }' > "$r/src/main/java/A.java"
-assert_eq none "$(kv "$(rec)" RECOVERED)" "a halted unit is not recovered"
-assert_contains "$(cat "$r/src/main/java/A.java")" "int dev" "and the developer's change stays"
+out=$(rec)
+assert_eq T001 "$(kv "$out" RECOVERED)" "started then halted, a dirty named path: recovered"
+assert_contains "$(cat "$(kv "$out" PATCH)" 2>/dev/null)" "int dev" "the changes (a hand fix too) are saved in the patch"
+assert_eq "" "$(git -C "$r" status --porcelain --untracked-files=all | grep -v '\.specify/feature\.json$')" "the tree is clean"
+assert_contains "$(cd "$r" && "$L" last $f implement T001)" "T001 recovered" "ledger: abandoned … T001 recovered"
+assert_eq abandoned "$(last_status T001)" "with status abandoned"
+setup; start T001 src/main/java/A.java; halt T001; echo note > "$r/notes.txt"
+out=$(rec); rc=$?
+assert_eq 3 "$rc" "started then halted, a dirty unrelated path: exit 3"
+assert_contains "$out" "HALT=unattributed-changes" "and HALT=unattributed-changes"
+assert_eq note "$(cat "$r/notes.txt")" "the unrelated change stays"
+setup; start T001 src/main/java/A.java; halt T001
+echo 'class A { int x; }' > "$r/src/main/java/A.java"; git -C "$r" commit -q -am "feat: T001 add x"
+assert_eq "closed:T001" "$(kv "$(rec)" RECOVERED)" "halted, then committed by hand with the unit ID: closed"
+assert_eq ok "$(last_status T001)" "and closed with ok"
+setup; halt fin-1 finish; echo 'class A { int y; }' > "$r/src/main/java/A.java"
+n=$(rows)
+assert_eq none "$(kv "$(rec)" RECOVERED)" "a halt row with no started unit: none"
+assert_eq "$n" "$(rows)" "and no ledger row is appended"
+
+# off-branch defers; dirty past BASE halts
 setup; start T001 src/main/java/A.java; git -C "$r" switch -q main
 assert_eq deferred "$(kv "$(rec)" RECOVERED)" "not on the feature branch: deferred"
 setup; start T001 src/main/java/A.java; git -C "$r" commit -q --allow-empty -m other; echo x >> "$r/src/main/java/A.java"
